@@ -193,32 +193,39 @@ router.post("/", async (req, res) => {
   }
 });
 
-// GET /api/registrations/status?studentId=...
-// Public, read-only lookup. Returns only the fields a student needs and
-// deliberately omits contact details and screenshot URLs.
+// GET /api/registrations/status?studentId=...&phone=...
+// Public, read-only lookup. Requires both the Student ID and the mobile
+// number so a single leaked ID cannot expose a registration. Returns only the
+// fields a student needs and deliberately omits contact details and
+// screenshot URLs.
 router.get("/status", async (req, res) => {
-  const rawStudentId = Array.isArray(req.query.studentId)
-    ? req.query.studentId[0]
-    : req.query.studentId;
+  // Accept repeated query params by taking the first value.
+  const pickFirst = (value) => (Array.isArray(value) ? value[0] : value);
 
-  // Match the stored form exactly: no whitespace, uppercase.
-  const studentId = String(rawStudentId ?? "")
-    .replace(/\s+/g, "")
-    .toUpperCase();
+  // Normalize exactly like the Registration model stores these fields.
+  const studentId = normalizeStudentId(
+    String(pickFirst(req.query.studentId) ?? ""),
+  );
+  const phone = normalizePhone(String(pickFirst(req.query.phone) ?? ""));
 
-  if (!studentId) {
-    return res
-      .status(400)
-      .json({ message: "Please enter a valid Student ID." });
+  if (!studentId || !BD_MOBILE_PATTERN.test(phone)) {
+    return res.status(400).json({
+      message: "Please provide both a valid Student ID and mobile number.",
+    });
   }
 
   try {
-    const registration = await Registration.findOne({ studentId }).lean();
+    // Matching both fields avoids revealing whether a Student ID exists alone.
+    const registration = await Registration.findOne({
+      studentId,
+      phone,
+    }).lean();
 
     if (!registration) {
-      return res
-        .status(404)
-        .json({ message: "No registration found for this Student ID." });
+      return res.status(404).json({
+        message:
+          "No matching registration found for this Student ID and mobile number.",
+      });
     }
 
     return res.status(200).json({
