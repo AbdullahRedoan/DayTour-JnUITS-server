@@ -53,6 +53,7 @@ function toAdminRegistration(doc) {
     id: doc._id.toString(),
     fullName: doc.fullName,
     designation: doc.designation,
+    jnuitsId: doc.jnuitsId ?? "",
     batch: doc.batch,
     department: doc.department,
     studentId: doc.studentId,
@@ -161,6 +162,7 @@ router.get("/registrations", authAdmin, async (req, res) => {
       const pattern = new RegExp(escapeRegExp(rawSearch.trim()), "i");
       filter.$or = [
         { studentId: pattern },
+        { jnuitsId: pattern },
         { fullName: pattern },
         { transactionId: pattern },
         { phone: pattern },

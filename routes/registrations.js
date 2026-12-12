@@ -6,6 +6,7 @@ import Registration, {
   TSHIRT_SIZES,
   TSHIRT_SLEEVES,
   emptyStringToNull,
+  normalizeJnuitsId,
   normalizePaymentMethod,
   normalizePhone,
   normalizeStudentId,
@@ -24,6 +25,7 @@ const DUPLICATE_MESSAGE =
 const REQUIRED_FIELDS = [
   ["fullName", "Full name"],
   ["designation", "Designation"],
+  ["jnuitsId", "JnUITS ID"],
   ["batch", "Batch"],
   ["department", "Department"],
   ["studentId", "Student ID"],
@@ -132,7 +134,13 @@ function buildValidationResponse(errors) {
           .map((error) => error.message)
           .join(" ")}`;
 
-  return { message, errors };
+  const response = { message, errors };
+
+  // Mirror the single failing field at the top level so callers can key off
+  // `{ field, message }` directly without digging into the list.
+  if (errors.length === 1) response.field = errors[0].field;
+
+  return response;
 }
 
 function sendDuplicate(res) {
@@ -164,6 +172,7 @@ router.post("/", async (req, res) => {
     const registration = await Registration.create({
       fullName: body.fullName,
       designation: body.designation,
+      jnuitsId: normalizeJnuitsId(body.jnuitsId),
       batch: body.batch,
       department: body.department,
       studentId,
@@ -186,6 +195,7 @@ router.post("/", async (req, res) => {
         id: registration._id.toString(),
         _id: registration._id.toString(),
         studentId: registration.studentId,
+        jnuitsId: registration.jnuitsId,
         fullName: registration.fullName,
         tShirtSize: registration.tShirtSize,
         tShirtSleeve: registration.tShirtSleeve,

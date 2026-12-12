@@ -26,6 +26,15 @@ export function normalizeStudentId(value) {
 }
 
 /**
+ * Normalize a JnUITS ID: trim/remove all whitespace and uppercase.
+ * Example: " jnuits-2026123 " -> "JNUITS-2026123".
+ */
+export function normalizeJnuitsId(value) {
+  if (typeof value !== "string") return value;
+  return value.replace(/\s+/g, "").toUpperCase();
+}
+
+/**
  * Normalize a Bangladeshi mobile number to 11 digits.
  * Accepts formatting characters and the common +880 / 880 / 10-digit forms.
  */
@@ -109,6 +118,12 @@ const registrationSchema = new mongoose.Schema(
         values: DESIGNATIONS,
         message: `Designation must be one of: ${DESIGNATIONS.join(", ")}.`,
       },
+    },
+    jnuitsId: {
+      type: String,
+      trim: true,
+      default: "",
+      set: normalizeJnuitsId,
     },
     batch: {
       type: String,
