@@ -59,6 +59,7 @@ function toAdminRegistration(doc) {
     phone: doc.phone,
     email: doc.email,
     tShirtSize: doc.tShirtSize,
+    tShirtSleeve: doc.tShirtSleeve ?? "Half Sleeve",
     paymentMethod: doc.paymentMethod,
     transactionId: doc.transactionId,
     senderPhone: doc.senderPhone,
@@ -199,10 +200,13 @@ router.patch("/registrations/:id/status", authAdmin, async (req, res) => {
       return res.status(404).json({ message: "Registration not found." });
     }
 
+    // Do not run full-document validators here: those older registrations may
+    // still carry a legacy designation, and changing status must keep working.
+    // The status itself is validated against the enum above.
     const registration = await Registration.findByIdAndUpdate(
       req.params.id,
       { status },
-      { new: true, runValidators: true },
+      { new: true, runValidators: false },
     ).lean();
 
     if (!registration) {

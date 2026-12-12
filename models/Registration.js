@@ -2,6 +2,14 @@ import mongoose from "mongoose";
 
 // Shared enums used by both the schema and the route validation.
 export const TSHIRT_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "3XL"];
+export const TSHIRT_SLEEVES = ["Half Sleeve", "Full Sleeve"];
+export const DESIGNATIONS = [
+  "Executive",
+  "Sub Executive",
+  "Coordinator",
+  "Junior Coordinator",
+  "Member",
+];
 export const PAYMENT_METHODS = ["bKash", "Nagad"];
 export const REGISTRATION_STATUSES = ["Pending", "Confirmed", "Rejected"];
 
@@ -52,6 +60,30 @@ export function normalizeTShirtSize(value) {
   return TSHIRT_SIZES.includes(upper) ? upper : trimmed;
 }
 
+/**
+ * Canonicalize T-shirt sleeve choices.
+ * Accepts short forms ("full", "half") and normalizes casing/spacing so older
+ * clients and imports resolve to the values stored by the form.
+ */
+export function normalizeTShirtSleeve(value) {
+  if (typeof value !== "string") return value;
+
+  const trimmed = value.trim();
+  const normalized = trimmed
+    .toLowerCase()
+    .replace(/[-_]+/g, " ")
+    .replace(/\s+/g, " ");
+
+  if (normalized === "full" || normalized === "full sleeve") {
+    return "Full Sleeve";
+  }
+  if (normalized === "half" || normalized === "half sleeve") {
+    return "Half Sleeve";
+  }
+
+  return trimmed;
+}
+
 /** Canonicalize payment method casing (e.g. "bkash" -> "bKash"). */
 export function normalizePaymentMethod(value) {
   if (typeof value !== "string") return value;
@@ -73,6 +105,10 @@ const registrationSchema = new mongoose.Schema(
       type: String,
       required: [true, "Designation is required."],
       trim: true,
+      enum: {
+        values: DESIGNATIONS,
+        message: `Designation must be one of: ${DESIGNATIONS.join(", ")}.`,
+      },
     },
     batch: {
       type: String,
@@ -114,6 +150,15 @@ const registrationSchema = new mongoose.Schema(
       enum: {
         values: TSHIRT_SIZES,
         message: `T-shirt size must be one of: ${TSHIRT_SIZES.join(", ")}.`,
+      },
+    },
+    tShirtSleeve: {
+      type: String,
+      default: "Half Sleeve",
+      set: normalizeTShirtSleeve,
+      enum: {
+        values: TSHIRT_SLEEVES,
+        message: `T-shirt sleeve must be one of: ${TSHIRT_SLEEVES.join(", ")}.`,
       },
     },
     paymentMethod: {

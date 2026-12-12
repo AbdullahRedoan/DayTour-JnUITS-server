@@ -1,13 +1,16 @@
 import { Router } from "express";
 import mongoose from "mongoose";
 import Registration, {
+  DESIGNATIONS,
   PAYMENT_METHODS,
   TSHIRT_SIZES,
+  TSHIRT_SLEEVES,
   emptyStringToNull,
   normalizePaymentMethod,
   normalizePhone,
   normalizeStudentId,
   normalizeTShirtSize,
+  normalizeTShirtSleeve,
 } from "../models/Registration.js";
 
 const router = Router();
@@ -27,6 +30,7 @@ const REQUIRED_FIELDS = [
   ["phone", "Phone number"],
   ["email", "Email address"],
   ["tShirtSize", "T-shirt size"],
+  ["tShirtSleeve", "T-shirt sleeve"],
   ["paymentMethod", "Payment method"],
   ["transactionId", "Transaction ID"],
   ["senderPhone", "Sender phone number"],
@@ -77,12 +81,32 @@ function validatePayload(body) {
   }
 
   if (
+    isNonEmptyString(body.designation) &&
+    !DESIGNATIONS.includes(body.designation.trim())
+  ) {
+    errors.push({
+      field: "designation",
+      message: `Designation must be one of: ${DESIGNATIONS.join(", ")}.`,
+    });
+  }
+
+  if (
     isNonEmptyString(body.tShirtSize) &&
     !TSHIRT_SIZES.includes(normalizeTShirtSize(body.tShirtSize))
   ) {
     errors.push({
       field: "tShirtSize",
       message: `T-shirt size must be one of: ${TSHIRT_SIZES.join(", ")}.`,
+    });
+  }
+
+  if (
+    isNonEmptyString(body.tShirtSleeve) &&
+    !TSHIRT_SLEEVES.includes(normalizeTShirtSleeve(body.tShirtSleeve))
+  ) {
+    errors.push({
+      field: "tShirtSleeve",
+      message: `T-shirt sleeve must be one of: ${TSHIRT_SLEEVES.join(", ")}.`,
     });
   }
 
@@ -146,6 +170,7 @@ router.post("/", async (req, res) => {
       phone: body.phone,
       email: body.email,
       tShirtSize: normalizeTShirtSize(body.tShirtSize),
+      tShirtSleeve: normalizeTShirtSleeve(body.tShirtSleeve),
       paymentMethod: normalizePaymentMethod(body.paymentMethod),
       transactionId: body.transactionId,
       senderPhone: body.senderPhone,
@@ -162,6 +187,8 @@ router.post("/", async (req, res) => {
         _id: registration._id.toString(),
         studentId: registration.studentId,
         fullName: registration.fullName,
+        tShirtSize: registration.tShirtSize,
+        tShirtSleeve: registration.tShirtSleeve,
         paymentMethod: registration.paymentMethod,
         transactionId: registration.transactionId,
         status: registration.status,
@@ -236,6 +263,7 @@ router.get("/status", async (req, res) => {
         batch: registration.batch,
         department: registration.department,
         tShirtSize: registration.tShirtSize,
+        tShirtSleeve: registration.tShirtSleeve ?? "Half Sleeve",
         paymentMethod: registration.paymentMethod,
         transactionId: registration.transactionId,
         status: registration.status,
